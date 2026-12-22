@@ -142,7 +142,7 @@ jobs:
           path: coverage/e2e
       - name: Sonar analysis
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
       - name: Quality Gate
         if: env.SONAR_TOKEN != '' && github.event_name == 'pull_request'
         uses: SonarSource/sonarqube-quality-gate-action@v1
