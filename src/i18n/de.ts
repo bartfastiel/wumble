@@ -86,6 +86,8 @@ export const de = {
       pop: { name: 'Pop', hint: 'Supersaw, Pad, Synth-Bass' },
       jazzTrio: { name: 'Jazz-Trio', hint: 'E-Piano, Flügel-Akkorde, Kontrabass' },
       guitar: { name: 'Gitarre', hint: 'gezupfte Saiten (Karplus-Strong), Kontrabass' },
+      cello: { name: 'Cello', hint: 'gestrichen: unten Cello, Mitte Bratsche, oben Geige' },
+      drift: { name: 'Drift', hint: 'gestrichene Melodie über einer weiten, schwebenden Fläche' },
     },
   },
   play: {

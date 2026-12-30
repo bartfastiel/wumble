@@ -308,3 +308,19 @@ describe('Field.airAt', () => {
     expect(field.airAt(BOX.bottom + 100)).toBe(0);
   });
 });
+
+describe('Field.follow', () => {
+  const field = settled(fieldOf());
+  const border = field.edgeAt(21, 300);
+
+  it('keeps the tone of a finger that lies still while the stripes move under it', () => {
+    expect(field.at(border + 1, 300)?.index).toBe(21);
+    expect(field.follow(20, [border - 1, 300], border + 1, 300)?.index).toBe(20);
+  });
+
+  it('hands over once the finger has travelled, and leaves the field with it', () => {
+    expect(field.follow(20, [border - 4, 300], border + 4, 300)?.index).toBe(21);
+    expect(field.follow(20, [border - 4, 300], border - 2, 300)?.index).toBe(20);
+    expect(field.follow(20, [border - 4, 300], BOX.right + 50, 300)).toBeNull();
+  });
+});

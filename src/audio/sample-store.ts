@@ -1,5 +1,6 @@
 // Loads and decodes the sample sets of the manifest lazily, one promise per set. Files come from `base` (relative
 // `samples/` by default); the single-file build inlines them as data URLs in window.__WUMBLE_SAMPLES__ instead.
+import { bytesOf } from './bytes';
 import { SAMPLE_MANIFEST, type SampleInfo, type SampleSetId } from './sample-manifest';
 import { bake, type PreparedSample } from './sampler';
 
@@ -9,14 +10,6 @@ interface InlinedSamplesHost {
   readonly __WUMBLE_SAMPLES__?: Readonly<Record<string, string>>;
 }
 const inlined = (file: string): string | undefined => (globalThis as InlinedSamplesHost).__WUMBLE_SAMPLES__?.[file];
-
-const DATA_URL = /^data:[^,]*;base64,/;
-const bytesOf = async (url: string): Promise<ArrayBuffer> => {
-  if (DATA_URL.test(url)) return Uint8Array.from(atob(url.replace(DATA_URL, '')), (c) => c.codePointAt(0) ?? 0).buffer;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${String(response.status)}`);
-  return response.arrayBuffer();
-};
 
 export interface SampleStore {
   load(set: SampleSetId): Promise<void>;

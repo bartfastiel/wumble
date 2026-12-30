@@ -79,5 +79,22 @@
    0.2
   ],
   "bass": "doubleBass"
+ },
+ "cello": {
+  "name": "Cello",
+  "hint": "",
+  "melody": "cello",
+  "chord": "celli",
+  "bass": [
+   "celli",
+   0.6
+  ]
+ },
+ "drift": {
+  "name": "Drift",
+  "hint": "",
+  "melody": "cello",
+  "chord": "driftPad",
+  "bass": "driftBass"
  }
 }

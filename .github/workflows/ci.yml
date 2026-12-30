@@ -57,6 +57,19 @@ jobs:
           name: coverage
           path: coverage/lcov.info
 
+  timbre:
+    name: Timbre
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: timbre
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - run: cargo test --release
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -66,6 +79,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
       - run: npm run build
       - run: npm run size
@@ -85,6 +99,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
       - name: Determine Playwright version
         id: playwright

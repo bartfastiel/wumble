@@ -39,6 +39,7 @@ interface Grip {
   pending: MapSpot | null;
   timer: number;
   startX: number; // where the slide began
+  inside: [x: number, y: number]; // where the finger last was on the stripe it holds
   startFocus: number;
 }
 
@@ -256,6 +257,7 @@ export class WmField extends HTMLElement {
         pending: null,
         timer: 0,
         startX: x,
+        inside: [x, y],
         startFocus: this.field.settling,
       };
       this.grips.set(event.pointerId, grip);
@@ -398,8 +400,10 @@ export class WmField extends HTMLElement {
   private playAt(grip: Grip, x: number, y: number): void {
     const app = this.app;
     if (app === null) return;
-    const stripe = this.field.at(x, y);
+    const under = this.field.at(x, y);
+    const stripe = grip.stripe === null ? under : this.field.follow(grip.stripe, grip.inside, x, y);
     if (stripe === null) return;
+    if (stripe === under) grip.inside = [x, y];
     const id = [...this.grips.entries()].find(([, g]) => g === grip)?.[0];
     if (id === undefined) return;
     if (grip.stripe !== stripe.index) {

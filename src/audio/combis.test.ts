@@ -6,8 +6,20 @@ import { SOUNDS } from './sounds';
 const ids = Object.keys(COMBIS) as CombiId[];
 
 describe('COMBIS', () => {
-  it('lists nine combis', () => {
-    expect(ids).toEqual(['epiano', 'bell', 'organ', 'piano', 'strings', 'church', 'pop', 'jazzTrio', 'guitar']);
+  it('lists eleven combis', () => {
+    expect(ids).toEqual([
+      'epiano',
+      'bell',
+      'organ',
+      'piano',
+      'strings',
+      'church',
+      'pop',
+      'jazzTrio',
+      'guitar',
+      'cello',
+      'drift',
+    ]);
   });
 
   it('names every combi in German and English', () => {
