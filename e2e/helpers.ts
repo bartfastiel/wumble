@@ -43,17 +43,42 @@ export interface PagePoint {
   readonly y: number;
 }
 
-// Where to click on the canvas: `tone:<index>` for a stripe, `chord:<index>` for a chord of the map
+const ARRIVED_PX = 1; // well inside every stripe the tests aim at
+
+// Where to click on the canvas: `tone:<index>` for a stripe, `chord:<index>` for a chord of the map.
+// Stripes glide to a new width when a song, a style or a chord changes, some by several times their own width. A
+// point taken on the way lies on the neighbour by the time the click arrives, so this waits until the stripe is
+// there. The chords of the map only grow and shrink; their centres stay.
 export const stripePoint = async (page: Page, target: string): Promise<PagePoint> => {
-  const box = await page.locator('wm-field canvas').boundingBox();
-  if (box === null) throw new Error('canvas not visible');
-  const centre = await page.evaluate((what) => {
-    const [kind, value] = what.split(':');
-    const index = Number(value);
-    return kind === 'chord' ? window.__wumble.spotCentre(index) : window.__wumble.stripeCentre(index);
-  }, target);
-  if (centre === null) throw new Error(`${target} is not on the field`);
-  return { x: box.x + centre.x, y: box.y + centre.y };
+  const look = (): Promise<{ point: PagePoint; away: number } | null> =>
+    page.evaluate((what) => {
+      const [kind, value] = what.split(':');
+      const index = Number(value);
+      const hook = window.__wumble;
+      const now = kind === 'chord' ? hook.spotCentre(index) : hook.stripeCentre(index);
+      const rest = kind === 'chord' ? now : hook.restingCentre(index);
+      const box = document.querySelector('wm-field canvas')?.getBoundingClientRect();
+      if (now === null || rest === null || box === undefined) return null;
+      return {
+        point: { x: box.x + rest.x, y: box.y + rest.y },
+        away: Math.hypot(now.x - rest.x, now.y - rest.y),
+      };
+    }, target);
+  let point: PagePoint = { x: 0, y: 0 };
+  // Asked from out here rather than awaited in the page: one wait for a frame in there never returned in WebKit.
+  // No limit of its own – how long a glide takes is the machine's business, and the test has a limit already.
+  await expect
+    .poll(
+      async () => {
+        const seen = await look();
+        if (seen === null) throw new Error(`${target} is not on the field`);
+        point = seen.point;
+        return seen.away;
+      },
+      { message: `${target} comes to rest`, intervals: [20], timeout: 0 },
+    )
+    .toBeLessThanOrEqual(ARRIVED_PX);
+  return point;
 };
 
 // Where to click for a MIDI note, wherever the field happens to put it

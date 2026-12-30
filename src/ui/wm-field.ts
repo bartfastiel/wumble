@@ -6,7 +6,7 @@ import { breatheMap, layoutMap, type MapSpot, spotAt } from '../map/geometry';
 import { Memory, pullOf } from '../map/pull';
 import type { PointerId } from '../play/pointer';
 import { SHAPE_SUFFIX } from '../theory/chord-maps';
-import { fitnessOf } from '../theory/fitness';
+import { type Fitness, fitnessOf } from '../theory/fitness';
 import { fieldLabels } from '../theory/labels';
 import { pcOf } from '../theory/pitch';
 import type { App } from './app';
@@ -151,10 +151,23 @@ export class WmField extends HTMLElement {
 
   // Centre of a stripe – the learn mode points at tones with it
   stripeCentre(tone: number): { x: number; y: number } | null {
-    const stripe = this.field.stripes[tone];
-    if (stripe === undefined) return null;
-    const y = (stripe.top + stripe.bottom) / 2;
-    return { x: (this.field.edgeAt(tone, y) + this.field.edgeAt(tone + 1, y)) / 2, y };
+    return this.field.centreOf(tone);
+  }
+
+  // Where that centre comes to rest once the stripes stop gliding – the end-to-end tests aim at it
+  restingCentre(tone: number): { x: number; y: number } | null {
+    return this.field.atRest(this.fitness()).centreOf(tone);
+  }
+
+  // How well every tone fits the chosen chord: what the widths follow
+  private fitness(): Fitness[] {
+    const app = this.app;
+    if (app === null) return [];
+    const model = app.store.model();
+    const chord = model.map[app.player.chord];
+    return model.tones.map((midi) =>
+      chord === undefined ? 2 : fitnessOf(pcOf(midi), chord, model.key.tonic, model.style),
+    );
   }
 
   // Size of a learn dot: as wide as a stripe in the middle of the field
@@ -475,10 +488,7 @@ export class WmField extends HTMLElement {
     if (app === null) return false;
     const model = app.store.model();
     const chord = model.map[app.player.chord];
-    const fitness = model.tones.map((midi) =>
-      chord === undefined ? (2 as const) : fitnessOf(pcOf(midi), chord, model.key.tonic, model.style),
-    );
-    const moved = this.field.breathe(fitness, seconds);
+    const moved = this.field.breathe(this.fitness(), seconds);
     const sliding = this.slideThread(seconds);
     const chosen = this.chosenSpot();
     const mapMoved = breatheMap(
@@ -497,7 +507,6 @@ export class WmField extends HTMLElement {
     const { width, height } = this.canvas.getBoundingClientRect();
     const model = app.store.model();
     const settings = app.store.get();
-    const chord = model.map[app.player.chord];
     const labels =
       settings.labels === 'off' ? null : fieldLabels(model, { mode: settings.labels, german: settings.german }).tones;
     const held: HeldStripe[] = [];
@@ -560,9 +569,7 @@ export class WmField extends HTMLElement {
           held: this.sliding(),
         },
         field: this.field,
-        fitness: model.tones.map((midi) =>
-          chord === undefined ? 2 : fitnessOf(pcOf(midi), chord, model.key.tonic, model.style),
-        ),
+        fitness: this.fitness(),
         tonicStep: 0,
         guests: this.guestStripes(model.tones),
         labels,

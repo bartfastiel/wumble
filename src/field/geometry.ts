@@ -221,6 +221,22 @@ export class Field {
     );
   }
 
+  centreOf(index: number): { x: number; y: number } | null {
+    const stripe = this.stripes[index];
+    if (stripe === undefined) return null;
+    const y = (stripe.top + stripe.bottom) / 2;
+    return { x: (this.edgeAt(index, y) + this.edgeAt(index + 1, y)) / 2, y };
+  }
+
+  // The same field once every stripe has arrived where `fitness` sends it; this one keeps gliding
+  atRest(fitness: readonly Fitness[]): Field {
+    const rest = Object.assign(new Field(), this);
+    rest.stripes = this.stripes.map((stripe) => ({ ...stripe }));
+    rest.edges = this.edges.map((edge) => ({ ...edge }));
+    rest.breathe(fitness, 1); // the share of the way a step covers is capped at all of it, and a second reaches that
+    return rest;
+  }
+
   at(x: number, y: number): Stripe | null {
     for (let i = 0; i < this.stripes.length; i++)
       if (x >= this.edgeAt(i, y) && x < this.edgeAt(i + 1, y)) return this.stripes[i] ?? null;

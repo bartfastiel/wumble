@@ -283,6 +283,39 @@ describe('Field: the built look', () => {
   });
 });
 
+describe('Field.atRest', () => {
+  const uneven: Fitness[] = model.tones.map((_, i) => (i % 3 === 0 ? 0 : 3));
+
+  it('is the field that breathing arrives at, for the widths and for the focus', () => {
+    const field = settled(fieldOf());
+    field.settling = field.octaveOf(84);
+    const rest = field.atRest(uneven);
+    settled(field, uneven);
+    for (const { index } of field.stripes) {
+      expect(rest.centreOf(index)?.x).toBeCloseTo(field.centreOf(index)?.x ?? Number.NaN, 0);
+      expect(rest.centreOf(index)?.y).toBeCloseTo(field.centreOf(index)?.y ?? Number.NaN, 0);
+    }
+  });
+
+  it('leaves the field itself where it is', () => {
+    const field = settled(fieldOf());
+    const before = field.stripes.map(({ index }) => field.centreOf(index));
+    const rest = field.atRest(uneven);
+    expect(field.stripes.map(({ index }) => field.centreOf(index))).toEqual(before);
+    expect(rest.centreOf(20)).not.toEqual(before[20]);
+  });
+});
+
+describe('Field.centreOf', () => {
+  it('lies on its own stripe, and nowhere for a tone the field does not have', () => {
+    const field = settled(fieldOf());
+    const centre = field.centreOf(20);
+    expect(centre).not.toBeNull();
+    expect(field.at(centre?.x ?? 0, centre?.y ?? 0)?.index).toBe(20);
+    expect(field.centreOf(field.stripes.length)).toBeNull();
+  });
+});
+
 describe('Field.at', () => {
   it('finds the stripe under a point, and nothing beside the field', () => {
     const field = fieldOf();

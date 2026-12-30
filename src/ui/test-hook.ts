@@ -7,6 +7,7 @@ export interface TestHook {
   readonly app: App;
   readonly root: WmApp;
   stripeCentre(tone: number): { x: number; y: number } | null; // relative to the canvas
+  restingCentre(tone: number): { x: number; y: number } | null; // the same once the stripes have stopped gliding
   spotCentre(chord: number): { x: number; y: number } | null; // a chord of the map, relative to the canvas
   layout(): { width: number; height: number; stripes: number };
 }
@@ -28,6 +29,7 @@ export const exposeForTests = (root: WmApp): void => {
     app,
     root,
     stripeCentre: (tone) => root.field.stripeCentre(tone),
+    restingCentre: (tone) => root.field.restingCentre(tone),
     spotCentre: (chord) => root.field.spotCentre(chord),
     layout: () => root.field.layout(),
   };

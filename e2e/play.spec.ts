@@ -53,6 +53,8 @@ test.describe('free play', () => {
     await openApp(page, '', { quiet: true });
     const box = await page.locator('wm-field canvas').boundingBox();
     if (box === null) throw new Error('canvas not visible');
+    // F4, in the middle of the view – found first, because the widths are only worth measuring once they rest
+    const point = await tonePoint(page, 65);
     const shape = await page.evaluate(() => {
       const field = window.__wumble.root.field.geometry;
       const xs = field.edges.map((edge) => edge.x);
@@ -63,7 +65,6 @@ test.describe('free play', () => {
     expect(shape.map).toBeLessThan(box.width * 0.4);
     // and what is left still carries a stripe wide enough to aim at
     expect(shape.widest).toBeGreaterThan(14);
-    const point = await tonePoint(page, 65); // F4, in the middle of the view
     await page.mouse.click(point.x, point.y);
     expect(await page.evaluate(() => window.__wumble.app.player.pointers.size)).toBe(0);
   });
