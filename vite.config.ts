@@ -6,6 +6,8 @@ export default defineConfig(({ mode }) => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: { target: 'es2022', outDir: 'dist', sourcemap: mode === 'e2e' },
+  // Cargo locks files in there while it builds, and a watcher that trips over one takes the server down
+  server: { watch: { ignored: ['**/timbre/target/**', '**/.claude/**'] } },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'relay/**/*.test.ts'],

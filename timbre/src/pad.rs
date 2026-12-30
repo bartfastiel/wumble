@@ -12,9 +12,10 @@ const ROW: usize = PERIOD + 1;
 const ZONE_NOTES: usize = 4;
 const ZONES: usize = 35;
 const PARTIALS_PER_STEP: usize = 12; // how much of a table one preparation step builds
-const POOL: usize = 48;
-const SILENT: f32 = 1e-5;
-const MAX_VIBRATO: f32 = 15.0; // cents to either side
+const POOL: usize = 72;
+const MAX_SOUNDING: usize = 48; // beyond this the quietest released voice fades away quickly
+const SILENT: f32 = 1e-4;
+const FADE: f32 = 0.006; // seconds
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Role {
@@ -47,7 +48,7 @@ const LAYERS: [Layer; 7] = [
     layer(Role::Machine, 67.0, 0.25, 0.92),
 ];
 const COLOUR: usize = 3; // the layer that also plays the seventh
-const RELEASE: f32 = 0.9;
+const RELEASE: f32 = 0.45; // short enough that a chord does not blur into the next one
 
 /// Ensemble per kind of layer: constant detuning of the readers, and rate and depth of three slow waves (cents)
 struct Ensemble {
@@ -85,7 +86,6 @@ impl Role {
 /// Which hand asks for the tone
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Part {
-    Lead,
     /// position of the tone in the chord: root, third, fifth, seventh
     Chord(u32),
     Bass,
@@ -98,16 +98,12 @@ struct Voice {
     layer: usize,
     hz: f32,
     level: f32,
-    swell: f32,
-    swell_target: f32,
-    open: f32,
-    open_target: f32,
-    vibrato: f32,
-    vibrato_target: f32,
+    level_target: f32,
+    fading: bool,
     first: f32, // two one-pole stages: soft start, soft end
     second: f32,
     gain: f32,
-    phase: [f32; READERS + 1],
+    phase: [f32; READERS + 1], // the bass reads four
 }
 
 const REST: Voice = Voice {
@@ -116,12 +112,8 @@ const REST: Voice = Voice {
     layer: 0,
     hz: 440.0,
     level: 0.0,
-    swell: 1.0,
-    swell_target: 1.0,
-    open: 0.0,
-    open_target: 0.0,
-    vibrato: 0.0,
-    vibrato_target: 0.0,
+    level_target: 0.0,
+    fading: false,
     first: 0.0,
     second: 0.0,
     gain: 0.0,
@@ -135,7 +127,6 @@ pub struct Pad {
     building: usize,  // the table under construction …
     partial: usize,   // … and its next partial
     waves: [[[f32; 3]; READERS]; LAYERS.len()],
-    vibrato_phase: f32,
     voices: [Voice; POOL],
     noise: Noise,
 }
@@ -176,7 +167,6 @@ impl Pad {
             building: 0,
             partial: 1,
             waves,
-            vibrato_phase: 0.0,
             voices: [REST; POOL],
             noise,
         }
@@ -214,40 +204,38 @@ impl Pad {
     }
 
     pub fn note_on(&mut self, id: u32, part: Part, hz: f32, gain: f32) {
-        let note = midi_of(hz).round();
         for (index, layer) in LAYERS.iter().enumerate() {
             let plays = match (part, layer.role) {
                 (Part::Bass, role) => role == Role::Bass,
                 (Part::Chord(_), Role::Bass) => false,
                 (Part::Chord(tone), Role::Glass) => tone == 2,
                 (Part::Chord(tone), _) => tone < 3 || index == COLOUR,
-                (Part::Lead, Role::Bass) => note < 44.0,
-                (Part::Lead, Role::Flutes) if layer.low < 50.0 => (44.0..56.0).contains(&note),
-                (Part::Lead, Role::Flutes) => (56.0..80.0).contains(&note),
-                (Part::Lead, Role::Glass) => note >= 80.0,
-                (Part::Lead, Role::Machine) => note >= 67.0,
             };
             if plays {
-                self.start(id, index, if part == Part::Lead { hz } else { fold(hz, layer.low) }, gain);
+                self.start(id, index, fold(hz, layer.low), gain);
             }
         }
     }
 
     fn start(&mut self, id: u32, layer: usize, hz: f32, level: f32) {
         // a tone that still sounds swells again in phase
-        let ringing = |v: &Voice| {
-            !v.on && v.second >= SILENT && v.layer == layer && v.level == level && (v.hz / hz - 1.0).abs() < 1e-4
-        };
+        let ringing =
+            |v: &Voice| !v.on && !v.fading && v.second >= SILENT && v.layer == layer && (v.hz / hz - 1.0).abs() < 1e-4;
         if let Some(v) = self.voices.iter_mut().find(|v| ringing(v)) {
-            *v = Voice { on: true, id, swell_target: 1.0, open_target: 0.0, vibrato_target: 0.0, ..*v };
+            *v = Voice { on: true, id, level_target: level, ..*v };
             return;
         }
-        let quiet = |v: &Voice| (v.on, v.second);
+        let sounding = |v: &Voice| (v.on || v.second >= SILENT) && !v.fading;
+        let by_loudness = |a: &Voice, b: &Voice| (a.on, a.gain).partial_cmp(&(b.on, b.gain));
+        let order = |a: &Voice, b: &Voice| by_loudness(a, b).unwrap_or(std::cmp::Ordering::Equal);
+        if self.voices.iter().filter(|v| sounding(v)).count() >= MAX_SOUNDING {
+            if let Some(v) = self.voices.iter_mut().filter(|v| sounding(v)).min_by(|a, b| order(a, b)) {
+                *v = Voice { on: false, fading: true, ..*v };
+            }
+        }
         let phase = std::array::from_fn(|_| self.noise.next().abs() * (PERIOD - 1) as f32);
-        let slot =
-            self.voices.iter_mut().min_by(|a, b| quiet(a).partial_cmp(&quiet(b)).unwrap_or(std::cmp::Ordering::Equal));
-        if let Some(v) = slot {
-            *v = Voice { on: true, id, layer, hz, level, phase, ..REST };
+        if let Some(v) = self.voices.iter_mut().min_by(|a, b| order(a, b)) {
+            *v = Voice { on: true, id, layer, hz, level, level_target: level, phase, ..REST };
             if LAYERS[layer].role == Role::Bass {
                 v.phase[3] = v.phase[0];
             }
@@ -256,15 +244,6 @@ impl Pad {
 
     pub fn note_off(&mut self, id: u32) {
         self.voices.iter_mut().filter(|v| v.on && v.id == id).for_each(|v| v.on = false);
-    }
-
-    /// Opening makes the flutes brighter, the glass louder and all of it a little stronger
-    pub fn shape(&mut self, id: u32, brightness: f32, vibrato: f32) {
-        for v in self.voices.iter_mut().filter(|v| v.on && v.id == id) {
-            v.swell_target = 0.55 + 0.95 * brightness.clamp(0.0, 1.0);
-            v.open_target = ((brightness - 0.47) / 0.53).clamp(0.0, 1.0);
-            v.vibrato_target = vibrato.clamp(0.0, 1.0);
-        }
     }
 
     /// Adds one block; false when every voice is silent
@@ -282,31 +261,30 @@ impl Pad {
                 ratios[r] = exp2(cents / 1200.0);
             }
         }
-        self.vibrato_phase = (self.vibrato_phase + 5.4 * dt).fract();
-        let vibrato = (TAU * self.vibrato_phase).sin();
         let ease = follow(dt, 0.05);
         let Pad { voices, tables, sine, rate, .. } = self;
         let mut sounding = false;
         for v in voices.iter_mut() {
             if !v.on && v.second < SILENT {
-                v.second = 0.0;
+                *v = REST;
                 continue;
             }
             sounding = true;
             let layer = &LAYERS[v.layer];
-            let speed = follow(dt, 0.4 * if v.on { layer.attack } else { RELEASE });
+            let speed = match (v.on, v.fading) {
+                (_, true) => follow(dt, FADE),
+                (true, _) => follow(dt, 0.4 * layer.attack),
+                _ => follow(dt, 0.4 * RELEASE),
+            };
             v.first += (f32::from(u8::from(v.on)) - v.first) * speed;
             v.second += (v.first - v.second) * speed;
-            v.swell += (v.swell_target - v.swell) * ease;
-            v.open += (v.open_target - v.open) * ease;
-            v.vibrato += (v.vibrato_target - v.vibrato) * ease;
-            let glass = if layer.role == Role::Glass { exp2(1.5 * v.open) } else { 1.0 };
+            v.level += (v.level_target - v.level) * ease;
             let from = v.gain;
-            v.gain = v.second * v.level * v.swell * glass;
+            v.gain = v.second * v.level;
             let to = v.gain;
 
             let mut mono = [0.0; BLOCK];
-            let hz = v.hz * exp2(MAX_VIBRATO * v.vibrato * vibrato / 1200.0);
+            let hz = v.hz;
             let increment = |hz: f32| (hz * PERIOD as f32 / *rate).min(PERIOD as f32 * 0.5);
             let role = ROLES.iter().position(|&role| role == layer.role).unwrap_or(0);
             let table = |hz: f32| {
@@ -324,17 +302,6 @@ impl Pad {
                 let ratios = ratios[v.layer];
                 for (phase, ratio) in v.phase.iter_mut().zip(ratios) {
                     read(&mut mono, table(v.hz), phase, increment(hz * ratio), from, to);
-                }
-                if layer.role == Role::Flutes && v.open > 1e-3 {
-                    let open = 0.5 * v.open;
-                    read(
-                        &mut mono,
-                        table(2.0 * v.hz),
-                        &mut v.phase[3],
-                        increment(2.0 * hz * ratios[1]),
-                        open * from,
-                        open * to,
-                    );
                 }
             }
             let (to_right, to_left) = (layer.pan * std::f32::consts::FRAC_PI_2).sin_cos();

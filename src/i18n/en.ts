@@ -87,7 +87,7 @@ export const en = {
       jazzTrio: { name: 'Jazz trio', hint: 'e-piano, grand piano chords, double bass' },
       guitar: { name: 'Guitar', hint: 'plucked strings (Karplus-Strong), double bass' },
       cello: { name: 'Cello', hint: 'bowed strings: cello, viola, violin' },
-      drift: { name: 'Drift', hint: 'wide drifting pad: organ flutes, strings, glass' },
+      drift: { name: 'Drift', hint: 'a bowed melody over a wide, drifting pad' },
     },
   },
   play: {

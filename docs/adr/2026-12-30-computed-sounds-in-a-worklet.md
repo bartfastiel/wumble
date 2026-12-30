@@ -11,7 +11,7 @@ neither measured partials nor bow noise.
 ## Decision
 
 A small Rust engine (`timbre/`), compiled to WebAssembly, runs in one AudioWorklet. It is fetched when one of its sounds
-is chosen; until it is ready – or where it cannot run – the e-piano bridges, as it does for samples.
+is chosen; until it is ready – or where it cannot run – the e-piano bridges, at its own levels.
 
 - **Exact pitch.** The engine takes hertz per tone. The cello is centred on it; its only motion is a sine vibrato of at
   most ±15 cents. The pad's ensemble drifts around the tone, never away from it.
@@ -20,6 +20,9 @@ is chosen; until it is ready – or where it cannot run – the e-piano bridges,
 
 - **Published under MIT.** The author of both instruments places their source and the measured tables under the license
   of this repository.
+
+- **The pad accompanies, a bowed string sings above it.** A melody on the pad itself drowns in it. Both hands are mixed so
+  that the melody stands about 9 dB above the chord.
 
 ## Consequences
 

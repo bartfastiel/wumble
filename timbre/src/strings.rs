@@ -323,8 +323,8 @@ impl Shared {
             .sum();
         // the very highest notes have no partial below the ceiling
         let rms = (0.5 * power).sqrt().max(1e-6);
-        // high notes seem louder at the same level: 1 dB less per octave above C4
-        let wanted = REFERENCE_RMS * (-0.166 * ((note - 60.0) / 12.0).max(0.0)).exp2();
+        // the melody must stay above its chords up to the top of the field, so high notes are not taken back
+        let wanted = REFERENCE_RMS;
         self.evenness[index] = (0.85 * (wanted / rms).log2() / DB).clamp(-18.0, 18.0);
         self.steady[index] = rms * exp2(self.evenness[index] * DB);
     }

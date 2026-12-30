@@ -87,13 +87,13 @@
   "chord": "celli",
   "bass": [
    "celli",
-   0.8
+   0.6
   ]
  },
  "drift": {
   "name": "Drift",
   "hint": "",
-  "melody": "driftLead",
+  "melody": "cello",
   "chord": "driftPad",
   "bass": "driftBass"
  }

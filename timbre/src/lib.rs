@@ -16,9 +16,8 @@ pub const BLOCK: usize = 128;
 /// Who asks for a tone – mirrored in `src/audio/timbre/messages.ts`
 const SOLO: u32 = 0;
 const SECTION: u32 = 1;
-const PAD_LEAD: u32 = 2;
-const PAD_CHORD: u32 = 3;
-const PAD_BASS: u32 = 4;
+const PAD_CHORD: u32 = 2;
+const PAD_BASS: u32 = 3;
 
 const SOLO_DYNAMICS: f32 = 0.64;
 const SECTION_DYNAMICS: f32 = 0.45; // an accompaniment is bowed more softly, not only turned down
@@ -47,7 +46,6 @@ impl Engine {
         match part {
             SOLO => self.strings.note_on(Stroke { id, hz, gain, dynamics: SOLO_DYNAMICS }),
             SECTION => self.strings.note_on(Stroke { id, hz, gain, dynamics: SECTION_DYNAMICS }),
-            PAD_LEAD => self.pad.note_on(id, Part::Lead, hz, gain),
             PAD_CHORD => self.pad.note_on(id, Part::Chord(tone), hz, gain),
             PAD_BASS => self.pad.note_on(id, Part::Bass, hz, gain),
             _ => {}
@@ -59,9 +57,9 @@ impl Engine {
         self.pad.note_off(id);
     }
 
+    /// Only bowed tones are shaped: the pad is an accompaniment
     pub fn shape(&mut self, id: u32, brightness: f32, vibrato: f32) {
         self.strings.shape(id, 0.2 + 0.8 * brightness, vibrato);
-        self.pad.shape(id, brightness, vibrato);
     }
 
     /// One block; false when all of it is silence

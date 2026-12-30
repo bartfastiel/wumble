@@ -87,7 +87,7 @@ export const de = {
       jazzTrio: { name: 'Jazz-Trio', hint: 'E-Piano, Flügel-Akkorde, Kontrabass' },
       guitar: { name: 'Gitarre', hint: 'gezupfte Saiten (Karplus-Strong), Kontrabass' },
       cello: { name: 'Cello', hint: 'gestrichen: unten Cello, Mitte Bratsche, oben Geige' },
-      drift: { name: 'Drift', hint: 'weite, schwebende Fläche: Orgelflöten, Streicher, Glas' },
+      drift: { name: 'Drift', hint: 'gestrichene Melodie über einer weiten, schwebenden Fläche' },
     },
   },
   play: {

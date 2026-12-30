@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeAudioContext, FakeNode } from '../__tests__/fake-audio-context';
+import { FakeAudioContext, FakeGain, FakeNode } from '../__tests__/fake-audio-context';
 import { createAudioEngine } from '../engine';
 import { SOUNDS } from '../sounds';
 import { createTimbreStore, TIMBRE_WASM } from './timbre-store';
@@ -75,8 +75,8 @@ describe('createTimbreStore', () => {
     voice?.shape?.(0.6, 0.2);
     voice?.release(3);
     expect(node.sent).toEqual([
-      { type: 'on', at: 1.5, id: 1, part: 3, hz: 220, gain: 0.7, tone: 0 },
-      { type: 'on', at: 1.5, id: 2, part: 3, hz: 330, gain: 0.7, tone: 1 },
+      { type: 'on', at: 1.5, id: 1, part: 2, hz: 220, gain: 0.7, tone: 0 },
+      { type: 'on', at: 1.5, id: 2, part: 2, hz: 330, gain: 0.7, tone: 1 },
       { type: 'shape', at: 2, id: 1, brightness: 0.6, vibrato: 0.2 },
       { type: 'shape', at: 2, id: 2, brightness: 0.6, vibrato: 0.2 },
       { type: 'off', at: 3, id: 1 },
@@ -136,6 +136,12 @@ describe('the audio engine with a computed sound', () => {
     const before = context.nodes.length;
     engine.melody(440, 0).release(0);
     expect(context.nodes.slice(before).filter(({ kind }) => kind === 'oscillator')).toHaveLength(2);
+
+    // the bridge brings its own level: a chord at the level of a computed sound would distort
+    const bridged = context.nodes.length;
+    engine.chord([220, 275, 330], 0.5).release(1);
+    const amps = context.nodes.slice(bridged).filter((node) => node instanceof FakeGain);
+    expect(amps.map(({ gain }) => gain.events[1]?.value)).toContain(SOUNDS.softPad.gain);
 
     const node = await started();
     node.port.onmessage?.();

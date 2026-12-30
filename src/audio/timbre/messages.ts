@@ -1,5 +1,5 @@
 // What the page tells the audio thread. The order of the parts is the engine's own (timbre/src/lib.rs).
-export const TIMBRE_PARTS = ['solo', 'section', 'padLead', 'padChord', 'padBass'] as const;
+export const TIMBRE_PARTS = ['solo', 'section', 'padChord', 'padBass'] as const;
 export type TimbrePart = (typeof TIMBRE_PARTS)[number];
 
 export const PROCESSOR = 'wumble-timbre';

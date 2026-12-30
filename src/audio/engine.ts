@@ -77,7 +77,7 @@ export function createAudioEngine(context?: AudioContext, sampleBase?: string): 
     return Promise.all(loads).then(() => undefined);
   };
 
-  // While a sample set or a computed sound is still loading, the e-piano bridges – no silent moment
+  // While a sample set is still loading, the e-piano bridges – no silent moment
   const sources = (sound: Sound, freqs: readonly number[], at: number, amp: GainNode, gain: number): Stoppable[] => {
     const { context: audioContext, synths, store } = wire();
     if (sound.type !== 'sample' && sound.type !== 'timbre') return synths.play(sound, freqs, at, amp, gain);
@@ -105,9 +105,11 @@ export function createAudioEngine(context?: AudioContext, sampleBase?: string): 
   // the sources and detaches the amplifier once it is silent.
   const voice = (layer: Layer, freqs: readonly number[], at: number, scale: number): VoiceHandle => {
     const { context: audioContext, mixer } = wire();
-    const { sound, gain } = layerOf(combi, layer);
-    const ready = computed(sound, freqs, at, gain * scale);
+    const wanted = layerOf(combi, layer);
+    const ready = computed(wanted.sound, freqs, at, wanted.gain * scale);
     if (ready !== null) return ready;
+    // Until then the whole e-piano combi stands in, at its own levels: at those of a computed sound it would distort
+    const { sound, gain } = wanted.sound.type === 'timbre' ? layerOf('epiano', layer) : wanted;
     const amp = audioContext.createGain();
     const tone = audioContext.createBiquadFilter();
     const waver = audioContext.createGain();

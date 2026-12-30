@@ -117,10 +117,9 @@ export const SOUNDS = {
   },
   synthBass: { type: 'synthBass', gain: 0.22, release: 0.2, wet: 0.3, reverb: 'room' },
   pluck: { type: 'pluck', gain: 1, release: 0.15, wet: 1, reverb: 'room' },
-  cello: { type: 'timbre', part: 'solo', gain: 0.85, attack: 0.07, release: 0.5, wet: 1, reverb: 'room' },
-  celli: { type: 'timbre', part: 'section', gain: 0.6, attack: 0.09, release: 0.5, wet: 1, reverb: 'room' },
-  driftLead: { type: 'timbre', part: 'padLead', gain: 2.4, attack: 0.12, release: 0.9, wet: 1.2, reverb: 'room' },
-  driftPad: { type: 'timbre', part: 'padChord', gain: 1, attack: 0.12, release: 0.9, wet: 1.2, reverb: 'room' },
-  driftBass: { type: 'timbre', part: 'padBass', gain: 0.63, attack: 0.12, release: 0.9, wet: 1.2, reverb: 'room' },
+  cello: { type: 'timbre', part: 'solo', gain: 1, attack: 0.07, release: 0.5, wet: 1, reverb: 'room' },
+  celli: { type: 'timbre', part: 'section', gain: 0.22, attack: 0.09, release: 0.5, wet: 1, reverb: 'room' },
+  driftPad: { type: 'timbre', part: 'padChord', gain: 0.37, attack: 0.12, release: 0.45, wet: 1.2, reverb: 'room' },
+  driftBass: { type: 'timbre', part: 'padBass', gain: 0.5, attack: 0.12, release: 0.45, wet: 1.2, reverb: 'room' },
 } as const satisfies Record<string, Sound>;
 export type SoundId = keyof typeof SOUNDS;
