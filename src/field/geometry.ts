@@ -44,6 +44,7 @@ export const FITNESS_WEIGHT: readonly [number, number, number, number] = [1.5, 1
 export const FOCUS_STEPS = 10; // how far the focus reaches, in scale steps
 // How many tones lie wide at once: as many as the width can give a playable size to, never more than FOCUS_STEPS.
 const PLAYABLE = 52; // pixels a pair of focused stripes wants
+export const HOLD = 6; // px a finger may tremble without leaving its tone
 export const focusReach = (width: number): number => Math.max(4, Math.min(FOCUS_STEPS, width / PLAYABLE));
 export const focusWeight = (steps: number, reach: number = FOCUS_STEPS): number =>
   0.24 + 0.76 * Math.exp(-((steps / reach) ** 2));
@@ -225,6 +226,16 @@ export class Field {
     for (let i = 0; i < this.stripes.length; i++)
       if (x >= this.edgeAt(i, y) && x < this.edgeAt(i + 1, y)) return this.stripes[i] ?? null;
     return null;
+  }
+
+  // The stripe of a finger that already holds one. The stripes breathe and move with the chord; a finger that lies
+  // still keeps its tone, and only one that really travels out of it (`last`: where it was still inside) finds another.
+  follow(held: number, last: readonly [x: number, y: number], x: number, y: number): Stripe | null {
+    const under = this.at(x, y);
+    if (under === null || under.index === held) return under;
+    const width = this.edgeAt(under.index + 1, y) - this.edgeAt(under.index, y);
+    const travelled = Math.hypot(x - last[0], y - last[1]);
+    return travelled < Math.min(HOLD, width / 2) ? (this.stripes[held] ?? under) : under;
   }
 
   // Where the stripe is touched decides the colour of the voice: airy near the top, woody near the bottom.
