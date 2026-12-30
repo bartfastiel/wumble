@@ -16,6 +16,9 @@ const POOL: usize = 72;
 const MAX_SOUNDING: usize = 48; // beyond this the quietest released voice fades away quickly
 const SILENT: f32 = 1e-4;
 const FADE: f32 = 0.006; // seconds
+/// What is left of a pad tone the melody holds as well: the drifting copy would beat against the steady one
+const YIELD: f32 = 0.16;
+const YIELD_TIME: f32 = 0.08; // seconds
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Role {
@@ -100,9 +103,11 @@ struct Voice {
     level: f32,
     level_target: f32,
     fading: bool,
-    first: f32, // two one-pole stages: soft start, soft end
+    presence: f32, // 1, or on its way to YIELD
+    first: f32,    // two one-pole stages: soft start, soft end
     second: f32,
     gain: f32,
+    ground: f32,               // the same without yielding, for the sines that carry the bass
     phase: [f32; READERS + 1], // the bass reads four
 }
 
@@ -114,9 +119,11 @@ const REST: Voice = Voice {
     level: 0.0,
     level_target: 0.0,
     fading: false,
+    presence: 1.0,
     first: 0.0,
     second: 0.0,
     gain: 0.0,
+    ground: 0.0,
     phase: [0.0; READERS + 1],
 };
 
@@ -147,6 +154,12 @@ fn read(out: &mut [f32; BLOCK], table: &[f32], phase: &mut f32, increment: f32, 
         }
     }
     *phase = position;
+}
+
+/// Whether two frequencies are the same tone in any octave, whatever the tuning
+fn same_tone(a: f32, b: f32) -> bool {
+    let octaves = (a / b).log2();
+    (octaves - octaves.round()).abs() < 0.04
 }
 
 /// The tone in the octave that starts at `low`
@@ -242,6 +255,17 @@ impl Pad {
         }
     }
 
+    /// Tones the melody holds step back in the pad, all others stay as they are
+    pub fn make_room(&mut self, held: impl Iterator<Item = f32> + Clone) {
+        let ease = follow(BLOCK as f32 / self.rate, YIELD_TIME);
+        for v in self.voices.iter_mut().filter(|v| v.on || v.second >= SILENT) {
+            // the bass is rich enough for its third and fifth partial – fifth and major third – to matter as well
+            let partials: &[f32] = if LAYERS[v.layer].role == Role::Bass { &[1.0, 3.0, 5.0] } else { &[1.0] };
+            let doubled = held.clone().any(|hz| partials.iter().any(|n| same_tone(hz, n * v.hz)));
+            v.presence += (if doubled { YIELD } else { 1.0 } - v.presence) * ease;
+        }
+    }
+
     pub fn note_off(&mut self, id: u32) {
         self.voices.iter_mut().filter(|v| v.on && v.id == id).for_each(|v| v.on = false);
     }
@@ -280,7 +304,9 @@ impl Pad {
             v.second += (v.first - v.second) * speed;
             v.level += (v.level_target - v.level) * ease;
             let from = v.gain;
-            v.gain = v.second * v.level;
+            let ground = v.ground;
+            v.ground = v.second * v.level;
+            v.gain = v.ground * v.presence;
             let to = v.gain;
 
             let mut mono = [0.0; BLOCK];
@@ -296,8 +322,8 @@ impl Pad {
                 // an octave saw above, a sine that floats against the fundamental and one that carries it
                 read(&mut mono, table(v.hz), &mut v.phase[0], increment(hz), from, to);
                 read(&mut mono, table(2.0 * v.hz), &mut v.phase[1], increment(2.0 * hz + 0.17), 0.58 * from, 0.58 * to);
-                read(&mut mono, sine, &mut v.phase[2], increment(hz - 0.17), 0.076 * from, 0.076 * to);
-                read(&mut mono, sine, &mut v.phase[3], increment(hz), 0.115 * from, 0.115 * to);
+                read(&mut mono, sine, &mut v.phase[2], increment(hz - 0.17), 0.076 * ground, 0.076 * v.ground);
+                read(&mut mono, sine, &mut v.phase[3], increment(hz), 0.115 * ground, 0.115 * v.ground);
             } else {
                 let ratios = ratios[v.layer];
                 for (phase, ratio) in v.phase.iter_mut().zip(ratios) {

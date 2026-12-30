@@ -638,6 +638,11 @@ impl Strings {
         index
     }
 
+    /// Frequencies of the tones under the bow
+    pub fn held(&self) -> impl Iterator<Item = f32> + Clone + '_ {
+        self.voices.iter().filter(|v| v.active && !v.released).map(|v| v.hz)
+    }
+
     pub fn note_off(&mut self, id: u32) {
         for v in self.voices.iter_mut().filter(|v| v.active && !v.released && v.id == id) {
             v.released = true;

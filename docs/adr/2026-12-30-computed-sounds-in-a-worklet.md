@@ -23,6 +23,8 @@ is chosen; until it is ready – or where it cannot run – the e-piano bridges,
 
 - **The pad accompanies, a bowed string sings above it.** A melody on the pad itself drowns in it. Both hands are mixed so
   that the melody stands about 9 dB above the chord.
+- **The pad yields to a held tone.** Two copies of one tone, one steady and one drifting, beat against each other and the
+  held tone flickers. The pad takes back the tones the melody holds; the rest of the chord keeps drifting.
 
 ## Consequences
 

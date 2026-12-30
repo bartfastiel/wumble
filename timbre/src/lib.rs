@@ -67,6 +67,7 @@ impl Engine {
         self.out = [[0.0; BLOCK]; 3];
         let [strings, left, right] = &mut self.out;
         let bowed = self.strings.render(strings);
+        self.pad.make_room(self.strings.held());
         let drifting = self.pad.render(left, right);
         bowed || drifting
     }

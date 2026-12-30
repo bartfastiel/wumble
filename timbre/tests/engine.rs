@@ -244,3 +244,32 @@ fn quick_chord_changes_do_not_crackle() {
         }
     }
 }
+
+/// Loudest against quietest level of one frequency over time, in dB
+fn swing(sound: &[f32], hz: f32) -> f64 {
+    let levels: Vec<f64> = sound.chunks(4800).map(|part| level(part, hz)).collect();
+    let (low, high) = levels.iter().fold((f64::MAX, 0.0f64), |(low, high), &x| (low.min(x), high.max(x)));
+    20.0 * (high / low).log10()
+}
+
+#[test]
+fn a_held_melody_tone_does_not_flicker_against_the_pad() {
+    for midi in [48.0, 55.0, 60.0, 64.0, 67.0, 72.0] {
+        let held = |with_pad: bool| {
+            let mut engine = engine(RATE);
+            if with_pad {
+                for (tone, interval) in CHORDS[0].iter().enumerate() {
+                    engine.note_on(2, tone as u32, hz((48 + interval) as f32), 0.37, tone as u32);
+                }
+            }
+            if with_pad {
+                engine.note_on(3, 8, hz(36.0), 0.5, 0);
+            }
+            engine.note_on(0, 9, hz(midi), 1.0, 0);
+            play(&mut engine, 375);
+            swing(&play(&mut engine, 375 * 8), hz(midi))
+        };
+        let (alone, together) = (held(false), held(true));
+        assert!(together < alone + 4.0, "{midi}: {together} dB against {alone} dB alone");
+    }
+}
