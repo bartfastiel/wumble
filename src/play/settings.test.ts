@@ -44,6 +44,8 @@ describe('DEFAULTS', () => {
       pop: true,
       jazzTrio: true,
       guitar: true,
+      cello: true,
+      drift: true,
     };
     const byName = (a: string, b: string): number => a.localeCompare(b);
     expect([...COMBI_IDS].sort(byName)).toEqual(Object.keys(all).sort(byName));

@@ -20,6 +20,8 @@ const INSTRUMENT: Readonly<Record<CombiId, IconName>> = {
   pop: 'trio',
   jazzTrio: 'trio',
   guitar: 'guitar',
+  cello: 'strings',
+  drift: 'pipes',
 };
 
 const soundOf = (id: CombiId): Sound => {

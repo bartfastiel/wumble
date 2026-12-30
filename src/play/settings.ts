@@ -35,6 +35,8 @@ export const COMBI_IDS: readonly CombiId[] = [
   'pop',
   'jazzTrio',
   'guitar',
+  'cello',
+  'drift',
 ];
 
 export const LOOP_BARS = [1, 2, 4] as const;

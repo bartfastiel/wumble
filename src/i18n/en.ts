@@ -86,6 +86,8 @@ export const en = {
       pop: { name: 'Pop', hint: 'supersaw, pad, synth bass' },
       jazzTrio: { name: 'Jazz trio', hint: 'e-piano, grand piano chords, double bass' },
       guitar: { name: 'Guitar', hint: 'plucked strings (Karplus-Strong), double bass' },
+      cello: { name: 'Cello', hint: 'bowed strings: cello, viola, violin' },
+      drift: { name: 'Drift', hint: 'wide drifting pad: organ flutes, strings, glass' },
     },
   },
   play: {

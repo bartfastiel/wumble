@@ -122,5 +122,50 @@
   "gain": 1,
   "release": 0.15,
   "wet": 1
+ },
+ "cello": {
+  "name": "cello",
+  "type": "timbre",
+  "part": "solo",
+  "gain": 0.85,
+  "attack": 0.07,
+  "release": 0.5,
+  "wet": 1.0
+ },
+ "celli": {
+  "name": "celli",
+  "type": "timbre",
+  "part": "section",
+  "gain": 0.6,
+  "attack": 0.09,
+  "release": 0.5,
+  "wet": 1.0
+ },
+ "driftLead": {
+  "name": "driftLead",
+  "type": "timbre",
+  "part": "padLead",
+  "gain": 2.4,
+  "attack": 0.12,
+  "release": 0.9,
+  "wet": 1.2
+ },
+ "driftPad": {
+  "name": "driftPad",
+  "type": "timbre",
+  "part": "padChord",
+  "gain": 1.0,
+  "attack": 0.12,
+  "release": 0.9,
+  "wet": 1.2
+ },
+ "driftBass": {
+  "name": "driftBass",
+  "type": "timbre",
+  "part": "padBass",
+  "gain": 0.63,
+  "attack": 0.12,
+  "release": 0.9,
+  "wet": 1.2
  }
 }

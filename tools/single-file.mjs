@@ -16,7 +16,14 @@ if (!existsSync(index)) {
 
 const asset = (href) => readFileSync(join(dist, href.replace(/^\.?\//, '')), 'utf8');
 const attr = (tag, name) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
-const MIME = { '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg' };
+const MIME = {
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.js': 'text/javascript',
+  '.wasm': 'application/wasm',
+};
 const dataUrl = (file) =>
   `data:${MIME[extname(file)] ?? 'application/octet-stream'};base64,${readFileSync(file).toString('base64')}`;
 
@@ -31,7 +38,19 @@ if (existsSync(samplesDir)) {
     samples[relative(samplesDir, file).replaceAll('\\', '/')] = dataUrl(file);
   }
 }
-const samplesScript = `<script>window.__WUMBLE_SAMPLES__ = ${JSON.stringify(samples)};</script>\n`;
+
+// The computed sounds: the WebAssembly module and the worklet that runs it, read from window.__WUMBLE_TIMBRE__
+const worklet = readdirSync(join(dist, 'assets')).find((name) => /^worklet-.*\.js$/.test(name));
+const wasm = join(dist, 'timbre', 'timbre.wasm');
+if (!worklet || !existsSync(wasm)) {
+  console.error('The timbre worklet or timbre.wasm is missing');
+  process.exit(1);
+}
+const timbre = { wasm: dataUrl(wasm), worklet: dataUrl(join(dist, 'assets', worklet)) };
+
+const samplesScript =
+  `<script>window.__WUMBLE_SAMPLES__ = ${JSON.stringify(samples)};` +
+  `window.__WUMBLE_TIMBRE__ = ${JSON.stringify(timbre)};</script>\n`;
 
 let html = readFileSync(index, 'utf8');
 html = html.replace(

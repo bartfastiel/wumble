@@ -1,5 +1,6 @@
 node_modules/
 dist/
+public/timbre/
 coverage/
 test-results/
 playwright-report/

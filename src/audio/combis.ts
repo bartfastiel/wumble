@@ -13,6 +13,8 @@ export const COMBI_IDS = [
   'pop',
   'jazzTrio',
   'guitar',
+  'cello',
+  'drift',
 ] as const;
 export type CombiId = (typeof COMBI_IDS)[number];
 export type Layer = 'melody' | 'chord' | 'bass';
@@ -45,6 +47,8 @@ export const COMBIS: Readonly<Record<CombiId, Combi>> = {
   pop: combi('pop', 'supersaw', 'pad', 'synthBass'),
   jazzTrio: combi('jazzTrio', 'epiano', ['piano', 0.5], 'doubleBass'),
   guitar: combi('guitar', 'pluck', ['pluck', 0.2], 'doubleBass'),
+  cello: combi('cello', 'cello', 'celli', ['celli', 0.8]),
+  drift: combi('drift', 'driftLead', 'driftPad', 'driftBass'),
 };
 
 export interface LayerSound {

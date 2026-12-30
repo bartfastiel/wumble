@@ -72,12 +72,13 @@ The URL fragment carries every setting as a shareable link.
 
 ## Development
 
-Node 24, `npm ci`, then:
+Node 24 and [Rust](https://rustup.rs) with `rustup target add wasm32-unknown-unknown`, `npm ci`, then:
 
 | Script                      | Purpose                                                                          |
 | --------------------------- | -------------------------------------------------------------------------------- |
 | `npm run dev`               | Dev server (Vite)                                                                |
 | `npm run build` / `preview` | Production build to `dist/` and a local preview of it                            |
+| `npm run build:timbre`      | The computed sounds (`timbre/`, Rust) as WebAssembly; part of `dev` and `build`  |
 | `npm run lint` / `lint:fix` | ESLint (typescript-eslint strict, SonarJS)                                       |
 | `npm run format`            | Prettier                                                                         |
 | `npm run typecheck`         | `tsc --noEmit`                                                                   |
@@ -108,7 +109,8 @@ flowchart LR
   audience[audience · relay, clock, karaoke, QR] --> learn
 ```
 
-Pure modules below, thin components above, no runtime dependencies. The whole playing surface is one canvas with one
+Pure modules below, thin components above, no runtime dependencies. Two sounds, _Cello_ and _Drift_, are computed by a
+Rust engine (`timbre/`) in an AudioWorklet; it is fetched when one of them is chosen, and the e-piano bridges until then. The whole playing surface is one canvas with one
 draw call per frame; it measures the gap between its frames and steps the rendering scale down before it lets the
 picture lag, so an older phone gets a softer field rather than a late one. The single file `dist/wumble.html` is a second build output of the same sources. The e2e build
 (`vite build --mode e2e`) exposes the app as `window.__wumble` for Playwright; the production build does not. Golden
@@ -134,6 +136,10 @@ The sampler uses royalty-free recordings only:
 - **VSCO 2 Community Edition** by Versilian Studios (Sam Gossner, Simon Dalzell),
   [CC0](https://creativecommons.org/publicdomain/zero/1.0/), source: [sgossner/VSCO-2-CE](https://github.com/sgossner/VSCO-2-CE)
   – solo violin, violin section, solo double bass and church organ "Rode" (sampled by Simon Dalzell / Ivy Audio).
+
+The bowed strings of _Cello_ are computed, not recorded: levels and envelopes per partial were measured on the
+[University of Iowa Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html), which are free to use.
+The tables are described in [timbre/tables](timbre/tables/README.md).
 
 Melodies and lyrics are traditional or by composers who died before 1925; every one of them is checked against a
 score and, programmatically, against the scale and range of its style. The songs for singing together are public

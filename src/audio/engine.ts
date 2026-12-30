@@ -7,6 +7,7 @@ import { createSampleStore, type SampleStore } from './sample-store';
 import { playSamples } from './sampler';
 import { type Sound, SOUNDS } from './sounds';
 import { createSynths, type Stoppable, type Synths } from './synths';
+import { createTimbreStore, type TimbreStore } from './timbre/timbre-store';
 import { createUnlock } from './unlock';
 
 export { COMBI_IDS } from './combis';
@@ -37,6 +38,7 @@ interface Wiring {
   readonly synths: Synths;
   readonly drums: Drums;
   readonly store: SampleStore;
+  readonly timbre: TimbreStore;
 }
 
 export function createAudioEngine(context?: AudioContext, sampleBase?: string): AudioEngine {
@@ -56,27 +58,47 @@ export function createAudioEngine(context?: AudioContext, sampleBase?: string): 
       synths: createSynths(audioContext),
       drums: createDrums(audioContext, mixer.compressor),
       store: createSampleStore(audioContext, sampleBase),
+      timbre: createTimbreStore(audioContext, () => ({
+        strings: mixer.output(SOUNDS.cello),
+        pad: mixer.output(SOUNDS.driftPad),
+      })),
     };
     return wiring;
   };
 
-  // Sample sets of the combi; resolves once all are decoded
+  // Sample sets and computed sounds of the combi; resolves once all of them can play
   const load = (id: CombiId): Promise<void> => {
-    const { store } = wire();
-    const sets = LAYERS.flatMap((layer) => {
+    const { store, timbre } = wire();
+    const loads = LAYERS.flatMap((layer) => {
       const { sound } = layerOf(id, layer);
-      return sound.type === 'sample' ? [sound.set] : [];
+      if (sound.type === 'timbre') return [timbre.load()];
+      return sound.type === 'sample' ? [store.load(sound.set)] : [];
     });
-    return Promise.all(sets.map((set) => store.load(set))).then(() => undefined);
+    return Promise.all(loads).then(() => undefined);
   };
 
-  // While a sample set is still decoding, the e-piano bridges – no silent moment
+  // While a sample set or a computed sound is still loading, the e-piano bridges – no silent moment
   const sources = (sound: Sound, freqs: readonly number[], at: number, amp: GainNode, gain: number): Stoppable[] => {
     const { context: audioContext, synths, store } = wire();
-    if (sound.type !== 'sample') return synths.play(sound, freqs, at, amp, gain);
-    const samples = store.samples(sound.set);
-    if (samples.length === 0) return synths.fm(SOUNDS.epiano, freqs, at, amp, gain);
+    if (sound.type !== 'sample' && sound.type !== 'timbre') return synths.play(sound, freqs, at, amp, gain);
+    const samples = sound.type === 'sample' ? store.samples(sound.set) : [];
+    if (sound.type === 'timbre' || samples.length === 0) return synths.fm(SOUNDS.epiano, freqs, at, amp, gain);
     return playSamples(audioContext, samples, sound, freqs, at, amp, gain);
+  };
+
+  // A computed sound shapes and releases its tones itself; it only has to be remembered for releaseAll
+  const computed = (sound: Sound, freqs: readonly number[], at: number, gain: number): VoiceHandle | null => {
+    const tones = sound.type === 'timbre' ? wire().timbre.play(sound, freqs, at, gain) : null;
+    if (tones === null) return null;
+    const handle: VoiceHandle = {
+      ...tones,
+      release: (releaseAt) => {
+        voices.delete(handle);
+        tones.release(releaseAt);
+      },
+    };
+    voices.add(handle);
+    return handle;
   };
 
   // One voice: all frequencies of a sound through one amplifier into the sound's output. Release lets it decay, stops
@@ -84,6 +106,8 @@ export function createAudioEngine(context?: AudioContext, sampleBase?: string): 
   const voice = (layer: Layer, freqs: readonly number[], at: number, scale: number): VoiceHandle => {
     const { context: audioContext, mixer } = wire();
     const { sound, gain } = layerOf(combi, layer);
+    const ready = computed(sound, freqs, at, gain * scale);
+    if (ready !== null) return ready;
     const amp = audioContext.createGain();
     const tone = audioContext.createBiquadFilter();
     const waver = audioContext.createGain();
