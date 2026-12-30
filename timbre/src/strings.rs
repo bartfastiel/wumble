@@ -259,8 +259,8 @@ impl Shared {
         for k in 0..MAX_PARTIALS {
             let log2k = ((k + 1) as f32).log2();
             shared.log2k[k] = log2k;
-            shared.flicker[k] = (0.25 * (0.6 * log2k).exp2()).min(3.0);
-            shared.drift[k] = (0.6 * (0.45 * log2k).exp2()).min(2.2);
+            shared.flicker[k] = (0.15 * (0.6 * log2k).exp2()).min(1.8);
+            shared.drift[k] = (0.3 * (0.45 * log2k).exp2()).min(1.1);
             shared.ring[k] = (-0.5 * log2k).exp2();
         }
         for b in 0..BANDS {
@@ -390,7 +390,7 @@ impl Shared {
         // --- the bow
         v.dynamics += (v.dynamics_target - v.dynamics) * follow(dt, 0.03);
         let keep = (-dt / 0.4).exp();
-        v.pressure = v.pressure * keep + (1.0 - keep * keep).sqrt() * v.noise.bell();
+        v.pressure = v.pressure * keep + 0.5 * (1.0 - keep * keep).sqrt() * v.noise.bell();
         v.attack_time += dt;
         v.turn_time += dt;
         if v.released {
